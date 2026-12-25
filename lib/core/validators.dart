@@ -20,4 +20,20 @@ class Validators {
     }
     return null;
   }
+  
+  static String? trackingCode(String? value) {
+    if (value == null ||
+        !RegExp(r'^[A-Za-z0-9]{8,20}$')
+            .hasMatch(value.trim())) {
+      return 'Трак код 8–20 латин үсэг, тоотой байна';
+    }
+    return null;
+  }
+
+  static String? description(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Барааны тайлбар оруулна уу';
+    }
+    return null;
+  }
 }

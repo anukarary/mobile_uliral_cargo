@@ -1,16 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/cargo_provider.dart';
+
 import '../screens/login_screen.dart';
 import '../screens/register_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/admin_screen.dart';
+import '../screens/cargo_form_screen.dart';
+import '../screens/cargo_detail_screen.dart';
 
 GoRouter createRouter(AuthProvider auth) {
   return GoRouter(
     initialLocation: '/loading',
-
     refreshListenable: auth,
 
     redirect: (context, state) {
@@ -57,9 +61,44 @@ GoRouter createRouter(AuthProvider auth) {
         builder: (context, state) => const RegisterScreen(),
       ),
 
-      GoRoute(
-        path: '/customer',
-        builder: (context, state) => const HomeScreen(),
+      ShellRoute(
+        builder: (context, state, child) {
+          return ChangeNotifierProvider(
+            create: (_) => CargoProvider()..loadCargos(),
+            child: child,
+          );
+        },
+
+        routes: [
+          GoRoute(
+            path: '/customer',
+            builder: (context, state) => const HomeScreen(),
+
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) =>
+                    const CargoFormScreen(),
+              ),
+
+              GoRoute(
+                path: 'cargo/:id',
+                builder: (context, state) => CargoDetailScreen(
+                  cargoId: state.pathParameters['id']!,
+                ),
+
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => CargoFormScreen(
+                      cargoId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
 
       GoRoute(
