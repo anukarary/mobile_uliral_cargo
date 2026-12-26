@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'access_rules.dart';
+
 import '../providers/auth_provider.dart';
 import '../providers/cargo_provider.dart';
 import '../providers/admin_provider.dart';
@@ -20,27 +22,12 @@ GoRouter createRouter(AuthProvider auth) {
     refreshListenable: auth,
 
     redirect: (context, state) {
-      final path = state.uri.path;
-
-      if (!auth.isInitialized) {
-        return path == '/loading' ? null : '/loading';
-      }
-
-      if (!auth.isLoggedIn) {
-        if (path == '/login' || path == '/register') {
-          return null;
-        }
-
-        return '/login';
-      }
-
-      final home = auth.isAdmin ? '/admin' : '/customer';
-
-      if (path != home && !path.startsWith('$home/')) {
-        return home;
-      }
-
-      return null;
+      return AccessRules.redirect(
+        path: state.uri.path,
+        isInitialized: auth.isInitialized,
+        isLoggedIn: auth.isLoggedIn,
+        isAdmin: auth.isAdmin,
+      );
     },
 
     routes: [

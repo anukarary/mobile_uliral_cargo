@@ -1,69 +1,119 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/validators.dart';
-import '../models/app_user.dart';
 import '../models/cargo.dart';
 import '../models/cargo_history.dart';
 
-import 'local/cargo_dao.dart';
 import 'auth_repository.dart';
+import 'firebase/cloud_auth_repository.dart';
+import 'firebase/cloud_cargo_repository.dart';
+import 'local/cloud_cargo_cache.dart';
 
 class CargoRepository {
-  final _dao = CargoDao();
   final _auth = AuthRepository();
+  final _cloudAuth = CloudAuthRepository();
+  final _cloud = CloudCargoRepository();
+  final _cache = CloudCargoCache();
 
-  // Нэвтэрсэн хэрэглэгчийг шалгах
-  Future<AppUser> _getCustomer() async {
+  Future<String> _requireCustomer() async {
     final user = await _auth.getCurrentUser();
+    final uid = _cloudAuth.currentUid;
 
-    if (user == null || user.isAdmin) {
-      throw Exception('Хэрэглэгчийн эрх шаардлагатай');
+    if (user == null || user.isAdmin || uid == null) {
+      throw Exception(
+        'Хэрэглэгчийн эрх шаардлагатай.',
+      );
     }
 
-    return user;
+    return uid;
+  }
+
+  Future<void> _sync(String uid) async {
+    final cargos = await _cloud.getCargos();
+
+    await _cache.replaceSnapshot(
+      cargos,
+      ownerUid: uid,
+    );
   }
 
   Future<List<Cargo>> getMyCargos() async {
-    final user = await _getCustomer();
+    final uid = await _requireCustomer();
 
-    return _dao.getByUser(user.id);
+    await _sync(uid);
+
+    final items = await _cache.getCargos(
+      ownerUid: uid,
+    );
+
+    return items.map((item) => item.cargo).toList();
   }
 
   Future<Cargo> getCargo(String cargoId) async {
-    final user = await _getCustomer();
+    final uid = await _requireCustomer();
 
-    final cargo = await _dao.getById(cargoId, user.id);
+    await _sync(uid);
 
-    if (cargo == null) {
-      throw Exception('Ачаа олдсонгүй');
+    final item = await _cache.getCargo(
+      cargoId,
+      ownerUid: uid,
+    );
+
+    if (item == null) {
+      throw Exception('Ачаа олдсонгүй.');
     }
 
-    return cargo;
+    return item.cargo;
+  }
+
+  Future<List<CargoHistory>> getHistory(
+    String cargoId,
+  ) async {
+    final uid = await _requireCustomer();
+
+    return _cache.getHistory(
+      cargoId,
+      ownerUid: uid,
+    );
+  }
+
+  void _validate(
+    String trackingCode,
+    String description,
+  ) {
+    final error =
+        Validators.trackingCode(trackingCode) ??
+        Validators.description(description);
+
+    if (error != null) {
+      throw Exception(error);
+    }
   }
 
   Future<void> addCargo({
     required String trackingCode,
     required String description,
   }) async {
-    final user = await _getCustomer();
+    await _requireCustomer();
 
-    final error = Validators.trackingCode(trackingCode) ??
-        Validators.description(description);
+    trackingCode = trackingCode.trim().toUpperCase();
+    description = description.trim();
 
-    if (error != null) {
-      throw Exception(error);
-    }
+    _validate(trackingCode, description);
 
     try {
-      await _dao.insert(
-        userId: user.id,
-        trackingCode: trackingCode.trim().toUpperCase(),
-        description: description.trim(),
+      await _cloud.addCargo(
+        trackingCode: trackingCode,
+        description: description,
       );
-    } on DatabaseException catch (e) {
-      if (e.isUniqueConstraintError()) {
-        throw Exception('Трак код давхардсан байна');
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        throw Exception(
+          'Tracking код давхардсан эсвэл '
+          'хадгалах эрхгүй байна.',
+        );
       }
+
       rethrow;
     }
   }
@@ -73,52 +123,23 @@ class CargoRepository {
     required String trackingCode,
     required String description,
   }) async {
-    final user = await _getCustomer();
+    await _requireCustomer();
 
-    final error = Validators.trackingCode(trackingCode) ??
-        Validators.description(description);
+    trackingCode = trackingCode.trim().toUpperCase();
+    description = description.trim();
 
-    if (error != null) {
-      throw Exception(error);
-    }
+    _validate(trackingCode, description);
 
-    try {
-      final count = await _dao.update(
-        cargoId: cargoId,
-        userId: user.id,
-        trackingCode: trackingCode.trim().toUpperCase(),
-        description: description.trim(),
-      );
-
-      if (count == 0) {
-        throw Exception('Ачааг засах боломжгүй');
-      }
-    } on DatabaseException catch (e) {
-      if (e.isUniqueConstraintError()) {
-        throw Exception('Трак код давхардсан байна');
-      }
-
-      rethrow;
-    }
+    await _cloud.editCargo(
+      oldTrackingCode: cargoId,
+      trackingCode: trackingCode,
+      description: description,
+    );
   }
 
   Future<void> deleteCargo(String cargoId) async {
-    final user = await _getCustomer();
+    await _requireCustomer();
 
-    final count = await _dao.delete(cargoId, user.id);
-
-    if (count == 0) {
-      throw Exception('Ачааг устгах боломжгүй');
-    }
-  }
-
-  Future<List<CargoHistory>> getHistory(
-    String cargoId,
-  ) async {
-    final user = await _getCustomer();
-
-    await getCargo(cargoId);
-
-    return _dao.getHistory(cargoId, user.id);
+    await _cloud.deleteCargo(cargoId);
   }
 }

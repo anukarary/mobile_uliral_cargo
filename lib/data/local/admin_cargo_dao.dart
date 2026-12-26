@@ -9,7 +9,6 @@ import 'app_database.dart';
 class AdminCargoDao {
   final _database = AppDatabase.instance;
 
-  // Бүх хэрэглэгчийн ачааг авах
   Future<List<AdminCargo>> getAllCargos() async {
     final db = await _database.database;
 
@@ -26,7 +25,6 @@ class AdminCargoDao {
     return rows.map(AdminCargo.fromMap).toList();
   }
 
-  // Нэг ачааны мэдээлэл авах
   Future<AdminCargo?> getCargo(String cargoId) async {
     final db = await _database.database;
 
@@ -45,7 +43,6 @@ class AdminCargoDao {
     return AdminCargo.fromMap(rows.first);
   }
 
-  // Ачааны төлөвийн түүх
   Future<List<CargoHistory>> getHistory(
     String cargoId,
   ) async {
@@ -61,7 +58,6 @@ class AdminCargoDao {
     return rows.map(CargoHistory.fromMap).toList();
   }
 
-  // Ачаа жинлэх, үнэ тооцоолох
   Future<void> weighCargo(
     String cargoId,
     double weight,
@@ -93,7 +89,6 @@ class AdminCargoDao {
     }
   }
 
-  // Ачааны төлөвийг нэг алхмаар урагшлуулах
   Future<void> advanceStatus(
     String cargoId,
     CargoStatus expectedStatus,

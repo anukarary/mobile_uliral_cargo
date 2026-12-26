@@ -1,30 +1,47 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import 'package:mobile_uliral_cargo/main.dart';
+import 'package:mobile_uliral_cargo/models/cargo.dart';
+import 'package:mobile_uliral_cargo/models/cargo_status.dart';
+import 'package:mobile_uliral_cargo/widgets/cargo_card.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets(
+    'Cargo card displays cargo information',
+    (WidgetTester tester) async {
+      final cargo = Cargo(
+        id: '1',
+        userId: '1',
+        trackingCode: 'CN23456879',
+        description: 'Цамц',
+        weight: 2.5,
+        price: 6500,
+        status: CargoStatus.warehouse,
+        createdAt: DateTime(2026, 12, 27),
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CargoCard(cargo: cargo),
+          ),
+        ),
+      );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(
+        find.text('CN23456879'),
+        findsOneWidget,
+      );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+      expect(
+        find.text('Цамц'),
+        findsOneWidget,
+      );
+
+      expect(
+        find.text(cargo.status.label),
+        findsOneWidget,
+      );
+    },
+  );
 }

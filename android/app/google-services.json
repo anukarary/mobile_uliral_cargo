@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "772705094597",
+    "project_id": "cargo-mobile-uliral",
+    "storage_bucket": "cargo-mobile-uliral.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:772705094597:android:815f256b42e823b08e19ac",
+        "android_client_info": {
+          "package_name": "com.example.mobile_uliral_cargo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCo6BQ-3C4Wq3e_S4RfTNamKd9irvdRWoU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

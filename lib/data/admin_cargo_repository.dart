@@ -1,14 +1,16 @@
 import '../models/admin_cargo.dart';
 import '../models/cargo_history.dart';
 import '../models/cargo_status.dart';
+
 import 'auth_repository.dart';
-import 'local/admin_cargo_dao.dart';
+import 'firebase/cloud_cargo_repository.dart';
+import 'local/cloud_cargo_cache.dart';
 
 class AdminCargoRepository {
-  final _dao = AdminCargoDao();
   final _auth = AuthRepository();
+  final _cloud = CloudCargoRepository();
+  final _cache = CloudCargoCache();
 
-  // Админы эрхийг шалгах
   Future<void> _requireAdmin() async {
     final user = await _auth.getCurrentUser();
 
@@ -17,22 +19,32 @@ class AdminCargoRepository {
     }
   }
 
+  Future<void> _sync() async {
+    final cargos = await _cloud.getCargos();
+
+    await _cache.replaceSnapshot(cargos);
+  }
+
   Future<List<AdminCargo>> getAllCargos() async {
     await _requireAdmin();
 
-    return _dao.getAllCargos();
+    await _sync();
+
+    return _cache.getCargos();
   }
 
   Future<AdminCargo> getCargo(String cargoId) async {
     await _requireAdmin();
 
-    final cargo = await _dao.getCargo(cargoId);
+    await _sync();
 
-    if (cargo == null) {
+    final item = await _cache.getCargo(cargoId);
+
+    if (item == null) {
       throw Exception('Ачаа олдсонгүй.');
     }
 
-    return cargo;
+    return item;
   }
 
   Future<List<CargoHistory>> getHistory(
@@ -40,7 +52,7 @@ class AdminCargoRepository {
   ) async {
     await _requireAdmin();
 
-    return _dao.getHistory(cargoId);
+    return _cache.getHistory(cargoId);
   }
 
   Future<void> weighCargo(
@@ -49,7 +61,7 @@ class AdminCargoRepository {
   ) async {
     await _requireAdmin();
 
-    await _dao.weighCargo(cargoId, weight);
+    await _cloud.weighCargo(cargoId, weight);
   }
 
   Future<void> advanceStatus(
@@ -58,7 +70,7 @@ class AdminCargoRepository {
   ) async {
     await _requireAdmin();
 
-    await _dao.advanceStatus(
+    await _cloud.advanceStatus(
       cargoId,
       expectedStatus,
     );

@@ -110,7 +110,7 @@ class _CargoFormScreenState extends State<CargoFormScreen> {
       );
 
       if (_isEditing && context.canPop()) {
-        context.pop(true);
+        context.go('/customer');
       } else {
         context.go('/customer');
       }
