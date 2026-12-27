@@ -159,8 +159,9 @@ class CloudCargoRepository {
         throw Exception('Ачааны төлөв өөрчлөгдсөн байна.');
       }
 
-      if (!CargoRules.canAdvance(status, weight)) {
-        throw Exception('Төлөв өөрчлөх боломжгүй.');
+      if (!CargoRules.canAdvance(status, weight) ||
+          (status == CargoStatus.warehouse && data['price'] == null)) {
+        throw Exception('Төлөв өөрчлөх боломжгүй. Жин, үнийг шалгана уу.');
       }
 
       final next = CargoRules.nextStatus(status);

@@ -62,7 +62,7 @@ class CloudAuthRepository {
       final profile = await getCurrentProfile();
 
       if (profile == null) {
-        throw Exception('Хэрэглэгчийн мэдээлэл олдсонгүй.');
+        throw Exception('Firestore users collection-д хэрэглэгчийн мэдээлэл байхгүй байна.');
       }
 
       return profile;
@@ -80,7 +80,7 @@ class CloudAuthRepository {
     final document = await _firestore
         .collection('users')
         .doc(user.uid)
-        .get();
+        .get(const GetOptions(source: Source.server));
 
     final data = document.data();
 

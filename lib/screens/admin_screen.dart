@@ -7,9 +7,25 @@ import '../providers/admin_provider.dart';
 import '../models/admin_cargo.dart';
 import '../models/cargo_status.dart';
 import '../core/tariff.dart';
+import '../core/formatters.dart';
+import '../widgets/mode_badge.dart';
+import '../widgets/status_badge.dart';
 
-class AdminScreen extends StatelessWidget {
+class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
+
+  @override
+  State<AdminScreen> createState() => _AdminScreenState();
+}
+
+class _AdminScreenState extends State<AdminScreen> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   static const primary = Color(0xFF7C3AED);
   static const darkPurple = Color(0xFF2E1065);
@@ -100,7 +116,12 @@ class AdminScreen extends StatelessWidget {
             style: TextStyle(color: Colors.grey),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ModeBadge(mode: context.watch<AuthProvider>().mode),
+          ),
+          const SizedBox(height: 18),
 
           _summaryCard(provider),
 
@@ -121,6 +142,7 @@ class AdminScreen extends StatelessWidget {
           const SizedBox(height: 20),
 
           TextField(
+            controller: _search,
             onChanged: provider.setSearch,
             decoration: const InputDecoration(
               hintText: 'Tracking код, нэр, утас...',
@@ -299,6 +321,8 @@ class AdminScreen extends StatelessWidget {
                     ),
                     Text(
                       cargo.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.grey,
                       ),
@@ -346,33 +370,14 @@ class AdminScreen extends StatelessWidget {
 
           Row(
             children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: lavender,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    cargo.status.label,
-                    style: const TextStyle(
-                      color: darkPurple,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
-
+              Flexible(child: StatusBadge(status: cargo.status)),
               const SizedBox(width: 8),
               const Spacer(),
 
               Text(
                 cargo.price == null
                     ? 'Тооцоогүй'
-                    : '${cargo.price}₮',
+                    : Formatters.money(cargo.price!),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                 ),

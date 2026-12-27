@@ -1,0 +1,135 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && profile().role == 'admin';
+    }
+
+    function isCustomer() {
+      return signedIn() && profile().role == 'customer';
+    }
+
+    function isOwner() {
+      return isCustomer() &&
+        resource.data.owner_uid == request.auth.uid;
+    }
+
+    function validDescription(data) {
+      return data.description is string &&
+        data.description.size() > 0 &&
+        data.description.size() <= 1000;
+    }
+
+    function validPrice(data) {
+      return (data.weight is int || data.weight is float) &&
+        data.weight > 0 && data.weight <= 1000 &&
+        data.price is int &&
+        data.price == (
+          math.round(data.weight * 2600) < 3000
+            ? 3000 : math.round(data.weight * 2600)
+        );
+    }
+
+    function statusKey(status) {
+      return status == 1 ? 's1' :
+        status == 2 ? 's2' :
+        status == 3 ? 's3' : 's4';
+    }
+
+    function validTransition() {
+      let oldData = resource.data;
+      let newData = request.resource.data;
+      let key = statusKey(newData.status);
+      return newData.status is int &&
+        newData.status == oldData.status + 1 &&
+        newData.status <= 4 &&
+        (oldData.status != 1 || validPrice(oldData)) &&
+        newData.diff(oldData).affectedKeys().hasOnly(['status', 'history']) &&
+        newData.history is map &&
+        newData.history.diff(oldData.history).affectedKeys().hasOnly([key]) &&
+        !oldData.history.keys().hasAny([key]) &&
+        newData.history[key] == request.time;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() &&
+        (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if signedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['name', 'phone', 'role']) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 100 &&
+        request.resource.data.phone is string &&
+        request.resource.data.phone.matches('^[6-9][0-9]{7}$') &&
+        request.resource.data.phone != '99000000' &&
+        request.auth.token.email ==
+          request.resource.data.phone + '@cargoflow.example' &&
+        request.resource.data.role == 'customer';
+
+      allow update, delete: if false;
+    }
+
+    match /cargos/{trackingCode} {
+      allow get: if isAdmin() || (
+        isCustomer() && (
+          !exists(/databases/$(database)/documents/cargos/$(trackingCode)) ||
+          resource.data.owner_uid == request.auth.uid
+        )
+      );
+
+      // A customer query must filter owner_uid to the current Firebase UID.
+      allow list: if isAdmin() || isOwner();
+
+      allow create: if isCustomer() &&
+        request.resource.data.keys().hasOnly([
+          'owner_uid', 'owner_name', 'owner_phone', 'tracking_code',
+          'description', 'weight', 'price', 'status', 'created_at', 'history'
+        ]) &&
+        request.resource.data.owner_uid == request.auth.uid &&
+        request.resource.data.owner_name == profile().name &&
+        request.resource.data.owner_phone == profile().phone &&
+        request.resource.data.tracking_code == trackingCode &&
+        trackingCode.matches('^[A-Z0-9]{8,20}$') &&
+        validDescription(request.resource.data) &&
+        request.resource.data.status == 0 &&
+        request.resource.data.weight == null &&
+        request.resource.data.price == null &&
+        request.resource.data.created_at is timestamp &&
+        request.resource.data.history is map &&
+        request.resource.data.history.keys().hasOnly(['s0']) &&
+        request.resource.data.history.s0 == request.resource.data.created_at;
+
+      allow update: if (
+        isOwner() &&
+        resource.data.status == 0 &&
+        validDescription(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['description'])
+      ) || (
+        isAdmin() && (
+          (
+            resource.data.status == 1 &&
+            validPrice(request.resource.data) &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['weight', 'price'])
+          ) ||
+          validTransition()
+        )
+      );
+
+      allow delete: if isOwner() && resource.data.status == 0;
+    }
+  }
+}

@@ -3,6 +3,7 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'Нэрээ оруулна уу';
     }
+    if (value.trim().length > 100) return 'Нэр 100 тэмдэгтээс хэтрэхгүй.';
     return null;
   }
 
@@ -34,6 +35,7 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'Барааны тайлбар оруулна уу';
     }
+    if (value.trim().length > 1000) return 'Тайлбар 1000 тэмдэгтээс хэтрэхгүй.';
     return null;
   }
 }

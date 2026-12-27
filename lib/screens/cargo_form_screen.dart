@@ -109,11 +109,9 @@ class _CargoFormScreenState extends State<CargoFormScreen> {
         ),
       );
 
-      if (_isEditing && context.canPop()) {
-        context.go('/customer');
-      } else {
-        context.go('/customer');
-      }
+      // Firebase uses the tracking code as its document ID.
+      // Going to the list also handles tracking-code renames safely.
+      context.go('/customer');
     } else {
       setState(() {
         _error = provider.actionError;

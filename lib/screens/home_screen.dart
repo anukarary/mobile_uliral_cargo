@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme.dart';
+import '../core/formatters.dart';
+import '../widgets/mode_badge.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cargo_provider.dart';
 import '../widgets/cargo_card.dart';
@@ -26,10 +28,12 @@ class HomeScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            onPressed: cargo.loadCargos,
+            tooltip: 'Шинэчлэх',
+            onPressed: cargo.isLoading ? null : cargo.loadCargos,
             icon: const Icon(Icons.refresh),
           ),
           IconButton(
+            tooltip: 'Гарах / горим солих',
             onPressed: auth.logout,
             icon: const Icon(Icons.logout),
           ),
@@ -58,7 +62,12 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ModeBadge(mode: auth.mode),
+            ),
+            const SizedBox(height: 18),
 
             Container(
               padding: const EdgeInsets.all(24),
@@ -84,7 +93,7 @@ class HomeScreen extends StatelessWidget {
                   Text(
                     cargo.isLoading || cargo.error != null
                         ? '—'
-                        : '${cargo.totalPrice}₮',
+                        : Formatters.money(cargo.totalPrice),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 34,
