@@ -178,15 +178,17 @@ publish/test хийх шаардлагатай.
 
 ## Дэлгэцийн зураг
 
-Emulator дээр бодитоор авсан 4–6 зураг `screenshots/` хавтас руу оруулна.
-Дараах жишээ замуудыг ашиглана. Зураг аваагүй бол хуурамч зураг оруулахгүй.
+### Хэрэглэгчийн хэсэг
 
-1. `screenshots/01-login.png` — Local / Firebase сонголт
-2. `screenshots/02-customer.png` — Хэрэглэгчийн нүүр
-3. `screenshots/03-add-cargo.png` — Ачаа бүртгэх
-4. `screenshots/04-admin.png` — Админы самбар
-5. `screenshots/05-weight.png` — Ачаа жинлэх
-6. `screenshots/06-history.png` — Ачааны түүх
+| Нэвтрэх | Ачаа нэмэх | Ачааны мэдээлэл |
+|---|---|---|
+| <img src="screenshots/01-login.png" width="230"> | <img src="screenshots/02-add-cargo.png" width="230"> | <img src="screenshots/03-history.png" width="230"> |
+
+### Админы хэсэг
+
+| Админы самбар | Ачаа жинлэх |
+|---|---|
+| <img src="screenshots/04-admin.png" width="230"> | <img src="screenshots/05-weight.png" width="230"> |
 
 ## Release APK
 
